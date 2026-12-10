@@ -12314,7 +12314,11 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     d: 'Swaps the watermark and posts everything to the other platform too.', fx: () => 'Everything the line makes also goes to the other platform of the same kind: that copy gets ' + Math.round(BAL.multiMul * 100) + '% of the effect, costs ' + Math.round(BAL.multiCost * 100) + '% extra Tokens, and answers to its own account and rules' });
   const UNLOCK = { blog: 60, drama: 200 };
   // 第 1 单里抽卡台不能开局就开：指标到过 gateIdx，或者进了第 gatePeriod 账期。返回还差什么（能开了返回 ''）。带着已解锁的抽卡台进后面的单不受影响
-  function dramaLock() { if (!S.fresh || S.un.drama) return ''; if (S.peak >= BAL.gateIdx || S.period >= BAL.gatePeriod) return '';
+  /* 演示昵称（2026-12-10 用户定，只有美国版有）：昵称填 Test / test 时，多送 1000 Token（一份存档只送一次，记在 S.demoPaid，跟着 carry 走），
+     并且抽卡台不用等指数或账期，马上可以买（还是要花 200 Token，不是白送）。改掉昵称以后门槛照旧。 */
+  const DEMO_BONUS = 1000, isDemo = () => String(S.studio || '').trim().toLowerCase() === 'test';
+  function demoPerk() { if (!S.started || !isDemo() || S.demoPaid) return false; S.demoPaid = 1; S.token += DEMO_BONUS; toast('Demo nickname: +' + fmt(DEMO_BONUS) + ' Tokens', 'good'); log('Demo nickname: +' + DEMO_BONUS + ' Tokens'); emit('demo'); return true; }
+  function dramaLock() { if (!S.fresh || S.un.drama) return ''; if (isDemo()) return ''; if (S.peak >= BAL.gateIdx || S.period >= BAL.gatePeriod) return '';
     return T.metric + ' at ' + BAL.gateIdx + ', or wait until Cycle ' + BAL.gatePeriod; }
   // 抽卡：每格最多重抽 pullAgainMax 次（再多要报备）；保底在第 pityAt() 次重抽；这一格下一次抽要多少 Token（首抽贵，重抽便宜，买了月卡前几次免费）
   const pityAt = () => Math.max(1, BAL.pullAgainMax - lv('pity'));
@@ -12609,6 +12613,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     },
     /* 选角范围 / 情节范围。v：'' 随便，族裔代号，或者 'q'；def 为真就存成默认，不然只管这一集。
        改完以后桌上不在新范围里的牌标成 off（不能挑），免得改来改去白拿一手牌 */
+    demoPerk,   // 昵称框改名以后（mods/hello.js）调一次：改成 Test 就补发演示赠送
     setCast() { S.castDef = ''; S.castNow = null; markOff(); emit('castPref'); },   // 族裔筛选已取消（2026-12-10）：留着这个名字，调用了也只是清掉旧值
     setPlot() { S.plotDef = ''; S.plotNow = null; markOff(); emit('castPref'); },   // 情节筛选已取消（2026-12-10）：留着名字，调用了也只是清掉旧值
     pickCard(i) {
@@ -12703,13 +12708,13 @@ body.lite.land .ctl .tw-tip{font-size:12px}
   // 上一单带到下一单的东西：产线（实习生、Skill、工作流、RSI 的版本）、所有升级的等级、解锁的机器、养号经验、已经造成的污染。Token 不带（甲方不同，账不同）。
   function carry() {
     const lines = {}; for (const k of LINES) { const L = S.lines[k]; lines[k] = { tier: L.tier, staff: L.staff.map(x => ({ name: x.name, made: x.made, quirk: x.quirk, q: x.q })), skill: L.skill, off: L.off, madeAll: L.madeAll, data: L.data }; }
-    return { platOf: Object.assign({}, S.platOf), joined: PLAT_IDS.filter(id => S.acct[id].joined), up: Object.assign({}, S.up), lines, rsi: Object.assign({}, S.rsi), alumni: S.alumni.slice(), nManAll: S.nManAll, wageAll: S.wageAll, un: { blog: S.un.blog, drama: S.un.drama }, rateCap: S.rateCap, exp: S.exp, pollution: S.pollution, studio: S.studio, iou: S.iou ? 2 : 0, doneT: doneList(), handledAll: (S.handledAll || 0) + S.handled, spentAll: (S.spentAll || 0) + S.spent };
+    return { platOf: Object.assign({}, S.platOf), joined: PLAT_IDS.filter(id => S.acct[id].joined), up: Object.assign({}, S.up), lines, rsi: Object.assign({}, S.rsi), alumni: S.alumni.slice(), nManAll: S.nManAll, wageAll: S.wageAll, un: { blog: S.un.blog, drama: S.un.drama }, rateCap: S.rateCap, exp: S.exp, pollution: S.pollution, studio: S.studio, demoPaid: S.demoPaid ? 1 : 0, iou: S.iou ? 2 : 0, doneT: doneList(), handledAll: (S.handledAll || 0) + S.handled, spentAll: (S.spentAll || 0) + S.spent };
   }
   function newGame(idx, c) {
     idx = clamp(idx || 0, 0, TASKS.length - 1); T = TASKS[idx]; M = Object.assign({}, MOD0, T.mods || {});
     S = newState(); S.taskIdx = idx; paused = true; S.fresh = !c;
     if (c) S.doneT = Array.isArray(c.doneT) ? c.doneT.filter(id => TASKS.some(t => t.id === id)) : TASKS.slice(0, idx).map(t => t.id);   // 旧 carry 没有这一项：那时只能按顺序打，前面的都交付过
-    if (c) { const cu = c.un || {}; S.up = Object.assign({}, c.up); S.un.blog = !!cu.blog; S.un.drama = !!cu.drama; S.rateCap = c.rateCap || 480; S.exp = c.exp || 0; S.pollution = c.pollution || 0; S.studio = c.studio || ''; S.iou = c.iou ? 2 : 0; S.handledAll = c.handledAll || 0; S.spentAll = c.spentAll || 0;
+    if (c) { const cu = c.un || {}; S.up = Object.assign({}, c.up); S.un.blog = !!cu.blog; S.un.drama = !!cu.drama; S.rateCap = c.rateCap || 480; S.exp = c.exp || 0; S.pollution = c.pollution || 0; S.studio = c.studio || ''; S.demoPaid = c.demoPaid ? 1 : 0; S.iou = c.iou ? 2 : 0; S.handledAll = c.handledAll || 0; S.spentAll = c.spentAll || 0;
       for (const id of c.joined || []) if (S.acct[id]) S.acct[id].joined = true; for (const k of LINES) { const id = c.platOf && c.platOf[k]; if (PLATS[id] && PLATS[id].line === k && S.acct[id].joined) S.platOf[k] = id; }
       S.nManAll = c.nManAll || 0; S.wageAll = c.wageAll || 0; S.alumni = (c.alumni || []).slice(); if (c.rsi) Object.assign(S.rsi, c.rsi);
       for (const k of LINES) { const L = S.lines[k], o = c.lines && c.lines[k];
@@ -12723,7 +12728,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     S.token = S.un.drama ? BAL.prepayDrama : BAL.prepay; S.prepay = S.token;
     emit('reset'); return S;
   }
-  function start(studio) { if (studio != null && studio !== '') S.studio = studio; S.started = true; paused = false; news('client', clientTag(), String((!S.exp && T.startClean) || T.start).split('{prepay}').join(String(S.prepay))); log('Took job #' + (S.taskIdx + 1) + ': ' + T.title); emit('start'); }
+  function start(studio) { if (studio != null && studio !== '') S.studio = studio; S.started = true; paused = false; news('client', clientTag(), String((!S.exp && T.startClean) || T.start).split('{prepay}').join(String(S.prepay))); log('Took job #' + (S.taskIdx + 1) + ': ' + T.title); emit('start'); demoPerk(); }
 
   /* ---------- 存档 / 读档 ----------
      snapshot()：这一单现在的全部状态（就是 S 本身的一层浅拷贝，能直接 JSON.stringify；compat 那几个旧字段是算出来的，不存）。
@@ -24260,7 +24265,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
       async function submit() {
         if (busy) return; const v = String(inp.value || '').trim(); if (!v) { closeBox(); return; } busy = true;
         let ok = false; try { const g = window.SlopMods.get('gift'); if (g && g.tryWord) { const r = await g.tryWord(v); ok = !!(r && r.ok); } } catch (e) { console.error('[hello]', e); }
-        if (!ok && Core.S) { Core.S.studio = v; const sf = $('studio'); if (sf) sf.value = v; fixed = live(); }
+        if (!ok && Core.S) { Core.S.studio = v; const sf = $('studio'); if (sf) sf.value = v; fixed = live(); if (Core.A && Core.A.demoPerk) Core.A.demoPerk(); }
         closeBox(); draw();
       }
       nm.addEventListener('click', e => { if (!nm.classList.contains('hello-edit')) return; e.stopPropagation(); openBox(); });
