@@ -1568,6 +1568,9 @@ body.lite.land #twStars,body.lite.land #btnBuy{display:inline-block!important}
 .pref-b[hidden]{display:none}
 .pref-ov{position:fixed;inset:0;z-index:905;display:grid;place-items:center;padding:16px;background:rgba(12,8,18,.62)}
 .pref-ov[hidden]{display:none}
+.cast-card{max-width:400px}
+.cast-tip{margin:0 0 16px;font-size:17px;line-height:1.4;font-weight:700;color:var(--ink)}
+.cast-card .b-pub{min-width:160px}
 .pref-card h3{color:var(--ink);-webkit-text-stroke:0;font-size:26px;margin-bottom:12px}
 .pref-opts button{position:relative;background:var(--white);min-height:46px;font-size:15px}
 .pref-opts.many{grid-template-columns:1fr 1fr 1fr}
@@ -2983,14 +2986,16 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     // mods/reel.js 按这里面的关键词画不同的手：third hand / left hand / nail / twist / joint / elbow / see-through / thumb / cup / face。改字的时候关键词要留着
     HAND: ['grew a third hand', 'nails growing on the palm', 'wrist twisted a full turn', 'two left hands', 'fingers with no joints', 'hand growing out of the elbow', 'see-through palm', 'thumb next to the pinky', 'hand fused to the cup', 'hand bigger than the face'],
     FACE: [
-      { k: 'melt', t: 'face is melting' }, { k: 'melt', t: 'chin dripped onto the neck' },
-      { k: 'eyes', t: 'eyes looking two different ways' }, { k: 'eyes', t: 'eyes went their separate ways' },
-      { k: 'teeth', t: 'too many teeth' }, { k: 'teeth', t: 'three rows of teeth' },
-      { k: 'eye3', t: 'extra eye on the forehead' }, { k: 'eye3', t: 'grew a third eye' },
-      { k: 'nomouth', t: 'no mouth' }, { k: 'nomouth', t: 'smooth where the mouth goes' },
-      { k: 'twin', t: 'one head, two faces' }, { k: 'twin', t: 'second face on the back of the head' },
-      { k: 'hairy', t: 'hair growing on the face' }, { k: 'hairy', t: 'bangs growing from the cheek' },
-      { k: 'flat', t: 'features squeezed together' }, { k: 'flat', t: 'whole face in the middle' },
+      // 人脸缺陷（2026-12-10 用户定）：画面上只有一种——五官整块打成马赛克、加同一套错位和色带，所有族裔、性别的脸处理得一模一样；
+      // 说法照旧各不相同（只是文字，画面不跟着变），所以 k 一律是 glitch
+      { k: 'glitch', t: 'face is melting' }, { k: 'glitch', t: 'chin dripped onto the neck' },
+      { k: 'glitch', t: 'eyes looking two different ways' }, { k: 'glitch', t: 'eyes went their separate ways' },
+      { k: 'glitch', t: 'too many teeth' }, { k: 'glitch', t: 'three rows of teeth' },
+      { k: 'glitch', t: 'extra eye on the forehead' }, { k: 'glitch', t: 'grew a third eye' },
+      { k: 'glitch', t: 'no mouth' }, { k: 'glitch', t: 'smooth where the mouth goes' },
+      { k: 'glitch', t: 'one head, two faces' }, { k: 'glitch', t: 'second face on the back of the head' },
+      { k: 'glitch', t: 'hair growing on the face' }, { k: 'glitch', t: 'bangs growing from the cheek' },
+      { k: 'glitch', t: 'features squeezed together' }, { k: 'glitch', t: 'whole face in the middle' },
     ],
     // 美国竖屏短剧的套路（亿万富翁 CEO、狼人 Alpha / Luna、合约婚姻、secret baby、黑手党……）。t 是跨文件的键，不要改；tpl 用句子式大小写，不拿 {item} 开头
     TROPES: [
@@ -9062,7 +9067,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
 
    情节卡和人脸卡的卡面是图片（有图用图，没有图或者图坏了才退回上面说的 3D 主体）：
      情节：window.SLOP_REEL_IMG[情节名]，竖图，主体在上三分之二，卡面只取上面那一截；
-     人脸：window.SLOP_FACE_IMG['A'…'E']，3:4 的正常大头照；带缺陷的牌是在正常照片上现加工出来的“生成出错”效果。
+     人脸：window.SLOP_FACE_IMG['A'…'E']，3:4 的正常大头照；带缺陷的牌是在正常照片上现加工出来的去特征故障（美国版只有这一种，谁的脸都一样）。
    图的解码、缓存、加故障在文件开头的“卡图库”里，不依赖 3D，别的模块也能用：
      window.SlopFaceArt.get(face, defect, seed) → 384×512 的 canvas（图不存在或还没解码完返回 null）
      window.SlopCardArt.thumb(card, w, h) → 给网页上的小牌用的缩略图 canvas */
@@ -9104,7 +9109,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
   // 卡图库：情节剧照和人脸大头照。只用 2D 画布，不依赖 THREE。
   // ======================================================================
   const CardArt = (function () {
-    const FW = 384, FH = 512, FACE_KEEP = 40, DEFECT_LIST = ['melt', 'eyes', 'teeth', 'eye3', 'nomouth', 'twin', 'hairy', 'flat'];
+    const FW = 384, FH = 512, FACE_KEEP = 40, DEFECT_LIST = ['glitch'];   // 美国版只有一种人脸缺陷；旧存档里的别的代号一律当 glitch
     // 个别剧照的主体不在最上面（照梗原图出的那几张）：牌面从图的这个高度往下取（0–1，从上往下）。逐张量的，换图要重新量
     const PLOT_Y = { 'Brainrot Beast': 0.06, 'Bigfoot Vlog': 0.08, 'Snack Island': 0.18, 'Made It Myself': 0.08, 'Glass ASMR': 0.14, 'Doorbell Cam': 0.12, 'Cat Soap Opera': 0.16 };
     const plotY = (card) => { const y = card && PLOT_Y[String(card.tkey || card.title || '')]; return y == null ? null : y; };
@@ -9172,113 +9177,39 @@ body.lite.land .ctl .tw-tip{font-size:12px}
       c.save(); c.translate(dr[0] + dr[2] / 2, dr[1] + dr[3] / 2); if (o.rot) c.rotate(o.rot); c.globalAlpha = o.alpha == null ? 1 : o.alpha; c.drawImage(tmp, -dr[2] / 2, -dr[3] / 2, dr[2], dr[3]); c.restore();
     }
 
-    /* 八种缺陷各自的变形。s 是没动过的原图（画布），c 是往上画的那张。只做区域复制、拉伸、盖住，不读像素。 */
-    function deform(face, defect, s, c, rnd) {
-      const L = LM[face] || LM['?'], X = (v) => v * FW, Y = (v) => v * FH;
-      const eye = (p, k) => [X(p[0] - L.eye[0] * k / 2), Y(p[1] - L.eye[1] * k / 2), X(L.eye[0] * k), Y(L.eye[1] * k)];
-      const mouth = (kx, ky) => [X(L.mouth[0] - L.mouth[2] * kx / 2), Y(L.mouth[1] - L.mouth[3] * ky / 2), X(L.mouth[2] * kx), Y(L.mouth[3] * ky)];
-      const skin = (p) => [X(p[0] - 0.04), Y(p[1] - 0.028), X(0.08), Y(0.056)];
-      const F = [X(L.face[0]), Y(L.face[1]), X(L.face[2] - L.face[0]), Y(L.face[3] - L.face[1])];
-      const at = (cx, cy, w, h) => [cx - w / 2, cy - h / 2, w, h];
-      if (defect === 'melt') {
-        // 鼻子以下一列一列往下拉长，每一列拉多少不一样；眼角也往下淌；再挂几条长长的拉丝
-        const yM = Y(L.nose[1] - 0.035), yB = Y(L.face[3] + 0.05), x0 = F[0] - 8, x1 = F[0] + F[2] + 8, n = 8, ctl = []; for (let i = 0; i <= n + 1; i++) ctl.push(rnd());
-        for (const p of [L.eyeL, L.eyeR]) { const e = eye(p, 1.5); patch(c, s, e, [e[0] + (rnd() - 0.5) * 4, e[1] + e[3] * 0.25, e[2], e[3] * (1.7 + rnd() * 0.5)], { feather: 0.4 }); }
-        const snap = mk(FW, FH); snap.getContext('2d').drawImage(c.canvas, 0, 0);
-        for (let x = x0; x < x1; x += 3) {
-          const u = (x - x0) / (x1 - x0), f = u * n, i = Math.floor(f), k = lerp(ctl[i], ctl[i + 1], smooth(f - i)), env = Math.pow(Math.sin(Math.PI * u), 0.6);
-          c.drawImage(snap, x, yM, 3, yB - yM, x, yM, 3, (yB - yM) * (1 + (0.12 + 0.75 * k * k) * env));
-        }
-        for (let i = 0; i < 7; i++) { const x = lerp(x0 + 24, x1 - 30, rnd()), y = lerp(Y(L.mouth[1] - 0.02), yB, rnd()), w = 5 + rnd() * 8, len = 46 + rnd() * 110; c.drawImage(c.canvas, x, y, w, 3, x, y, w, len); }
-      } else if (defect === 'eyes') {
-        // 先用脸颊的皮肤把两只眼睛盖掉，再各自贴回去：一只放大、歪着、跑偏，另一只缩小、掉下去
-        patch(c, s, skin(L.cheekL), eye(L.eyeL, 1.55), { feather: 0.45 }); patch(c, s, skin(L.cheekR), eye(L.eyeR, 1.55), { feather: 0.45 });
-        const sw = rnd() > 0.5, big = sw ? L.eyeR : L.eyeL, small = sw ? L.eyeL : L.eyeR, dir = sw ? 1 : -1;
-        const eb = eye(big, 1.5), es = eye(small, 1.5);
-        patch(c, s, es, at(X(small[0] - dir * 0.015), Y(small[1] + 0.06), es[2] * 0.62, es[3] * 0.62), { feather: 0.35, rot: -dir * (0.35 + rnd() * 0.3) });
-        patch(c, s, eb, at(X(big[0] + dir * 0.03), Y(big[1] - 0.025), eb[2] * 1.75, eb[3] * 1.75), { feather: 0.35, rot: dir * (0.12 + rnd() * 0.2) });
-      } else if (defect === 'teeth') {
-        // 嘴横着铺开好几排
-        const m = mouth(1.15, 1.25), rows = [2, 3, 2];
-        for (let i = 2; i >= 0; i--) for (let j = 0; j < rows[i]; j++) {
-          const w = m[2] * 0.86, h = m[3] * 0.92;
-          patch(c, s, m, at(X(L.mouth[0]) + (j - (rows[i] - 1) / 2) * m[2] * 0.6 + (rnd() - 0.5) * 6, Y(L.mouth[1]) + (i - 0.75) * m[3] * 0.66 + (rnd() - 0.5) * 4, w, h), { feather: 0.25 });
-        }
-      } else if (defect === 'eye3') {
-        // 把一只眼睛原样复制到额头正中
-        const src = rnd() > 0.5 ? L.eyeL : L.eyeR, e = eye(src, 1.6);
-        patch(c, s, e, at(X(L.forehead[0]), Y(L.forehead[1]), e[2] * 1.2, e[3] * 1.2), { feather: 0.4, rot: (rnd() - 0.5) * 0.16 });
-      } else if (defect === 'nomouth') {
-        // 用脸颊的皮肤把嘴抹平
-        patch(c, s, skin(L.cheekL), mouth(1.75, 2.3), { feather: 0.5 }); patch(c, s, skin(L.cheekR), mouth(1.6, 2.0), { feather: 0.55, alpha: 0.6 });
-      } else if (defect === 'twin') {
-        // 整张脸横着复制成两张，半叠着
-        const fr = [F[0] - 6, F[1] - 4, F[2] + 12, F[3] + 14], dx = F[2] * 0.31, w = fr[2] * 0.95, h = fr[3] * 0.95;
-        patch(c, s, fr, [fr[0] - dx, fr[1] + 6, w, h], { feather: 0.2 }); patch(c, s, fr, [fr[0] + dx + fr[2] * 0.05, fr[1], w, h], { feather: 0.2 });
-      } else if (defect === 'hairy') {
-        // 从头发上取纹理，盖到脸颊、下巴、鼻子、嘴角、眉心
-        const hr = [X(L.hair[0]), Y(L.hair[1]), X(L.hair[2]), Y(L.hair[3])];
-        const spots = [[L.cheekL[0] - 0.005, L.cheekL[1] + 0.015, 0.17, 0.15], [L.cheekR[0] + 0.005, L.cheekR[1] + 0.015, 0.17, 0.15], [L.mouth[0], L.face[3] - 0.03, 0.2, 0.09], [L.nose[0], L.nose[1] - 0.01, 0.075, 0.1],
-          [L.mouth[0] - 0.115, L.mouth[1] + 0.012, 0.1, 0.08], [L.mouth[0] + 0.115, L.mouth[1] + 0.012, 0.1, 0.08], [(L.eyeL[0] + L.eyeR[0]) / 2, L.eyeL[1] - 0.02, 0.07, 0.07]];
-        for (const q of spots) {
-          const sw = hr[2] * (0.45 + rnd() * 0.3), sh = hr[3] * (0.5 + rnd() * 0.4), sx = hr[0] + rnd() * (hr[2] - sw), sy = hr[1] + rnd() * (hr[3] - sh);
-          patch(c, s, [sx, sy, sw, sh], at(X(q[0]), Y(q[1]), X(q[2]), Y(q[3])), { feather: 0.5, rot: (rnd() - 0.5) * 1.3 });
-        }
-      } else if (defect === 'flat') {
-        // 眉毛以下整张脸抹成皮肤，五官整体缩小挤到脸中间
-        const top = Y(L.eyeL[1] - L.eye[1] * 1.5), fx0 = X(L.eyeL[0] - L.eye[0] * 0.85), fx1 = X(L.eyeR[0] + L.eye[0] * 0.85), fy1 = Y(L.mouth[1] + L.mouth[3] * 0.85), sr = [fx0, top, fx1 - fx0, fy1 - top];
-        const area = [F[0] + 2, top - 6, F[2] - 4, F[1] + F[3] - top + 2];
-        patch(c, s, skin(L.cheekL), area, { feather: 0.3 }); patch(c, s, skin(L.cheekR), area, { feather: 0.3, alpha: 0.5 });
-        patch(c, s, sr, at(X((L.eyeL[0] + L.eyeR[0]) / 2), Y(L.nose[1] + 0.005), sr[2] * 0.42, sr[3] * 0.42), { feather: 0.3 });
-      }
-    }
-
-    /* 通用的“生成出错”质感：横向切片错位、颜色通道分离、像素拉丝、马赛克、压缩色块、扫描线。
-       强度要一眼看出这张崩了，但发型发色还认得出来，所以大块的效果不多。 */
-    function corrupt(cv, c, rnd, keep) {
-      const W = FW, H = FH, a = mk(W, H), ac = a.getContext('2d');
-      // 给一块 w×h 的效果找位置：多数时候让开 keep（脸）那一块，免得把专属的变形盖掉
-      const place = function (w, h, xMax) { let x = 0, y = 0; for (let i = 0; i < 8; i++) { x = Math.floor(rnd() * ((xMax || W) - w)); y = Math.floor(rnd() * (H - h)); const cx = x + w / 2, cy = y + h / 2; if (!keep || cx < keep[0] || cx > keep[0] + keep[2] || cy < keep[1] || cy > keep[1] + keep[3] || rnd() < 0.12) break; } return [x, y]; };
-      // 横向切片错位（出界的那截从另一边接上）
-      ac.drawImage(cv, 0, 0);
-      for (let i = 0, n = 5 + Math.floor(rnd() * 3); i < n; i++) {
-        const y = Math.floor(rnd() * (H - 40)), h = 6 + Math.floor(rnd() * 30), dx = Math.round((rnd() - 0.5) * 2 * (8 + rnd() * 26)) || 9;
-        c.drawImage(a, 0, y, W, h, dx, y, W, h); c.drawImage(a, 0, y, W, h, dx + (dx > 0 ? -W : W), y, W, h);
-      }
-      // 颜色通道分离：整张轻轻错开，其中两三条带错得厉害
+    /* 去特征故障（美国版唯一的人脸缺陷）：脸那一块打成 7×9 的马赛克，再加固定位置的横向错位、颜色通道分离、三块色块、扫描线。
+       不用随机数，也不看是谁的脸：每张脸的处理一模一样，只是跟着量出来的脸框走。整张图其余部分不动，发型、衣服还认得出来。 */
+    function glitchFace(face, s, c) {
+      const L = LM[face] || LM['?'], W = FW, H = FH, fx = L.face[0] * W, fy = L.face[1] * H, fw = (L.face[2] - L.face[0]) * W, fh = (L.face[3] - L.face[1]) * H;
+      const x = Math.max(0, Math.round(fx - fw * 0.06)), y = Math.max(0, Math.round(fy - fh * 0.04)), w = Math.min(W - x, Math.round(fw * 1.12)), h = Math.min(H - y, Math.round(fh * 1.08));
+      // 马赛克：7 列 9 行
+      tmp.width = 7; tmp.height = 9; const tc = tmp.getContext('2d'); tc.imageSmoothingEnabled = true; tc.drawImage(s, x, y, w, h, 0, 0, 7, 9);
+      c.imageSmoothingEnabled = false; c.drawImage(tmp, 0, 0, 7, 9, x, y, w, h); c.imageSmoothingEnabled = true;
+      // 横向错位：三条，位置和错开的量都是固定比例
+      const snap = mk(W, H); snap.getContext('2d').drawImage(c.canvas, 0, 0);
+      for (const q of [[0.16, 0.1, 0.14], [0.46, 0.08, -0.11], [0.73, 0.11, 0.17]]) { const yy = Math.round(y + h * q[0]), hh = Math.round(h * q[1]), dx = Math.round(w * q[2]); c.drawImage(snap, x, yy, w, hh, x + dx, yy, w, hh); }
+      // 颜色通道分离：只在脸框那一条带里
       const r = mk(W, H), rc = r.getContext('2d'), g = mk(W, H), gc = g.getContext('2d');
-      rc.drawImage(cv, 0, 0); rc.globalCompositeOperation = 'multiply'; rc.fillStyle = '#ff0000'; rc.fillRect(0, 0, W, H);
-      gc.drawImage(cv, 0, 0); gc.globalCompositeOperation = 'multiply'; gc.fillStyle = '#00ffff'; gc.fillRect(0, 0, W, H);
-      const split = function (y, h, off) { c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, y, W, h); c.globalCompositeOperation = 'lighter'; c.drawImage(r, 0, y, W, h, -off, y, W, h); c.drawImage(g, 0, y, W, h, off, y, W, h); c.globalCompositeOperation = 'source-over'; };
-      split(0, H, 2);
-      for (let i = 0, n = 2 + Math.floor(rnd() * 2); i < n; i++) split(Math.floor(rnd() * (H - 60)), 14 + Math.floor(rnd() * 44), 6 + Math.floor(rnd() * 9));
-      // 像素拉丝：取一竖条，横着抹开
-      for (let i = 0; i < 3; i++) { const h = 8 + rnd() * 26, w = 50 + rnd() * 130, p = place(w, h, W * 0.6 + w); c.drawImage(cv, p[0], p[1], 2, h, p[0], p[1], w, h); }
-      // 马赛克块
-      c.imageSmoothingEnabled = false;
-      for (let i = 0; i < 4; i++) {
-        const w = 34 + rnd() * 54, h = 26 + rnd() * 44, p = place(w, h), x = p[0], y = p[1], q = 9 + Math.floor(rnd() * 5), tw = Math.max(2, Math.round(w / q)), th = Math.max(2, Math.round(h / q));
-        tmp.width = tw; tmp.height = th; tmp.getContext('2d').drawImage(cv, x, y, w, h, 0, 0, tw, th); c.drawImage(tmp, 0, 0, tw, th, x, y, w, h);
-      }
-      // 压缩色块：一格一个颜色，再混进几格品红、青绿
-      for (let i = 0; i < 16; i++) { const p = place(16, 16), x = Math.floor(p[0] / 16) * 16, y = Math.floor(p[1] / 16) * 16, w = rnd() > 0.6 ? 32 : 16; c.drawImage(cv, x + 3, y + 3, 1, 1, x, y, w, 16); }
-      c.imageSmoothingEnabled = true;
-      for (let i = 0; i < 6; i++) { const p = place(32, 16); c.fillStyle = ['rgba(255,0,220,0.38)', 'rgba(0,255,140,0.34)', 'rgba(0,200,255,0.34)'][i % 3]; c.fillRect(Math.floor(p[0] / 16) * 16, Math.floor(p[1] / 16) * 16, rnd() > 0.5 ? 48 : 16, 16); }
-      // 扫描线，再加两条亮线
-      c.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1.5);
-      c.fillStyle = 'rgba(255,255,255,0.5)'; for (let i = 0; i < 2; i++) c.fillRect(0, Math.floor(rnd() * H), W, 1.5);
+      rc.drawImage(c.canvas, 0, 0); rc.globalCompositeOperation = 'multiply'; rc.fillStyle = '#ff0000'; rc.fillRect(0, 0, W, H);
+      gc.drawImage(c.canvas, 0, 0); gc.globalCompositeOperation = 'multiply'; gc.fillStyle = '#00ffff'; gc.fillRect(0, 0, W, H);
+      const bx = Math.max(0, x - 24), bw = Math.min(W - bx, w + 48);
+      c.fillStyle = '#000'; c.fillRect(bx, y, bw, h); c.globalCompositeOperation = 'lighter'; c.drawImage(r, bx, y, bw, h, bx - 6, y, bw, h); c.drawImage(g, bx, y, bw, h, bx + 6, y, bw, h); c.globalCompositeOperation = 'source-over';
+      // 三块色块，固定在脸框里的同一个位置
+      for (const q of [[0.08, 0.22, 0.34, 0.08, 'rgba(255,0,220,0.45)'], [0.55, 0.52, 0.4, 0.07, 'rgba(0,220,255,0.45)'], [0.2, 0.8, 0.28, 0.06, 'rgba(0,255,140,0.4)']]) { c.fillStyle = q[4]; c.fillRect(Math.round(x + w * q[0]), Math.round(y + h * q[1]), Math.round(w * q[2]), Math.round(h * q[3])); }
+      // 扫描线（整张）
+      c.fillStyle = 'rgba(0,0,0,0.12)'; for (let yy = 0; yy < H; yy += 4) c.fillRect(0, yy, W, 1.5);
     }
 
     /* 一张加工好的人脸：384×512 的画布。defect 为空就是原图；seed 不给就按“脸 + 缺陷”定，同一种牌每次都一样。
        图不存在、解不出来、还没解完都返回 null（没解完的会开始解，用 load / ready 等它）。 */
     function faceArt(face, defect, seed) {
       const img = image('face', face); if (!img) return null;
-      defect = DEFECT_LIST.indexOf(defect) >= 0 ? defect : '';
-      const sd = seed == null ? hashStr(face + '/' + defect) : (typeof seed === 'number' ? seed >>> 0 : hashStr(String(seed))), key = face + '/' + defect + (seed == null ? '' : '#' + sd);
+      defect = defect ? 'glitch' : '';   // 旧存档里的别的缺陷代号也一律画成去特征故障
+      const key = face + '/' + defect;   // seed 不再起作用：同一张脸的故障永远一样
       let cv = faceCv.get(key);
       if (cv) { faceCv.delete(key); faceCv.set(key, cv); return cv; }
       cv = mk(FW, FH); const c = cv.getContext('2d'); cover(c, img, 0, 0, 1, 1, FW, FH);
-      if (defect) { try { const s = mk(FW, FH); s.getContext('2d').drawImage(cv, 0, 0); const rnd = prng(sd), L = LM[face] || LM['?']; deform(face, defect, s, c, rnd); corrupt(cv, c, rnd, [L.face[0] * FW, L.face[1] * FH, (L.face[2] - L.face[0]) * FW, (L.face[3] - L.face[1]) * FH]); } catch (e) { console.error('face art failed: ' + key, e); } }
+      if (defect) { try { const s = mk(FW, FH); s.getContext('2d').drawImage(cv, 0, 0); glitchFace(face, s, c); } catch (e) { console.error('face art failed: ' + key, e); } }   // 不用 seed：谁的脸都是同一套处理
       faceCv.set(key, cv); if (faceCv.size > FACE_KEEP) faceCv.delete(faceCv.keys().next().value);
       return cv;
     }
@@ -9289,7 +9220,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
       if (!card) return null;
       if (card.kind === 'plot') { const k = String(card.tkey || ''), name = k && urlOf('plot', k) ? k : String(card.title || '');   /* tkey：这张牌是第几套标题的剧照（情节名#套号），没有那张图就退回情节名那张 */
         return urlOf('plot', name) ? { kind: 'plot', name: name, key: 'plot:' + name } : null; }
-      if (card.kind === 'face') { const name = String(card.face || ''), df = DEFECT_LIST.indexOf(card.defect) >= 0 ? card.defect : ''; return urlOf('face', name) ? { kind: 'face', name: name, defect: df, key: 'face:' + name + (df ? '/' + df : '') } : null; }
+      if (card.kind === 'face') { const name = String(card.face || ''), df = card.defect ? 'glitch' : ''; return urlOf('face', name) ? { kind: 'face', name: name, defect: df, key: 'face:' + name + (df ? '/' + df : '') } : null; }
       return null;
     }
     // 能直接画的东西：情节是解好的图，人脸正常的是图、带缺陷的是加工好的画布。没解完返回 null
@@ -10500,11 +10431,12 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     const hairOf = (f) => { f = String(f || 'A'); return HAIR[f] || HAIR['ABCDE'.charAt((f.length * 7 + f.charCodeAt(0) + f.charCodeAt(f.length - 1)) % 5)]; };
     const HAIR = { A: ['#ff7a1a', '#c24a00'], B: ['#2a63e0', '#17388f'], C: ['#3fae5a', '#1f7038'], D: ['#8a4fd8', '#54279a'], E: ['#ffd23a', '#c99400'] };
     const CLOTH = { A: ['#3a3346', '#ff7a1a'], B: ['#22306b', '#e8382b'], C: ['#fffdf4', '#3fae5a'], D: ['#c9b3ff', '#54279a'], E: ['#e8382b', '#ffd23a'] };
-    const DEFECTS = ['melt', 'eyes', 'teeth', 'eye3', 'nomouth', 'twin', 'hairy', 'flat'];
+    const DEFECTS = ['glitch'];   // 美国版只有一种人脸缺陷
     /* 一个头、脖子、一点肩膀。单位：头的半径是 1。
        头是一个球捏出来的：下半截收成下巴；五官是贴在头表面上的小片（都经过同一个 headPt，所以头怎么变它们怎么跟着变）。
        defect 是画崩的方式，见 DEFECTS；不给就是一张正常的脸。 */
     function buildFace(face, defect) {
+      defect = defect ? 'glitch' : '';   // 去特征：兜底小人不画五官（下面 feats 那一串里 glitch 走空分支）
       const s = new Sub(), hc = hairOf(face), HC = hc[0], HD = hc[1], cl = CLOTH[face] || CLOTH.A, SKIN = '#cfc8d6', O = V3(0, 0, 0);   // 没有头像时的兜底小人：肤色用中性的灰紫，不代表任何人
       const twin = defect === 'twin', melt = defect === 'melt', WX = twin ? 1.3 : 0.93, rnd = prng(face.charCodeAt(0) * 13 + 5);
       // “融化”：脸的下半截往下淌，越往下淌得越厉害
@@ -10584,6 +10516,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
         // 右眼往下淌：眼白和瞳色各拖出一道
         s.raw(pStrip(mp, [[0.41, -0.55], [0.43, -0.75], [0.4, -0.98]], (k) => 0.2 * (1 - k * 0.7), 0.016), '#ffffff'); s.raw(pStrip(mp, [[0.42, -0.5], [0.44, -0.72], [0.41, -0.88]], (k) => 0.09 * (1 - k * 0.6), 0.024), HD);
         s.raw(pStrip(mp, [[-0.41, -0.36], [-0.43, -0.5], [-0.42, -0.62]], (k) => 0.12 * (1 - k * 0.7), 0.016), '#ffffff'); }
+      else if (defect === 'glitch') { /* 去特征：不画五官，牌面的故障着色器照常抖 */ }
       else feats(STD, { mouth: MOUTH });
       if (melt) {
         // 往下滴的几滴，肩膀上还淌了一摊
@@ -10916,7 +10849,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     function normCard(d) {
       d = d || {}; const kind = KIND_IDX[d.kind] == null ? 'hand' : d.kind, o = { kind: kind, rar: RAR[d.rar] ? d.rar : 'N', text: str(d.text) };
       if (kind === 'plot') { o.title = str(d.title, 24); o.tkey = str(d.tkey || d.title); o.stale = !!d.stale; o.sub = str(d.sub); o.s = clamp(Math.round(Number(d.s) || 1), 1, 3); o.icon = PLOT[d.icon] ? d.icon : 'ring'; }
-      else if (kind === 'face') { o.face = str(d.face) || 'A'; o.name = str(d.name) || 'Face ' + o.face; o.not = str(d.notTag) || 'Not the lead'; o.defect = DEFECTS.indexOf(d.defect) >= 0 ? d.defect : null; o.dt = o.defect ? str(d.dt) || o.text.replace(/,\s*not the lead\s*$/i, '') : '';
+      else if (kind === 'face') { o.face = str(d.face) || 'A'; o.name = str(d.name) || 'Face ' + o.face; o.not = str(d.notTag) || 'Not the lead'; o.defect = d.defect ? 'glitch' : null; o.dt = o.defect ? str(d.dt) || o.text.replace(/,\s*not the lead\s*$/i, '') : '';
         // lead：1 是女主，-1 不是女主，0 还没定女主。界面没给就看说明文字里有没有“不是女主”
         o.lead = d.lead === 1 || d.lead === -1 ? d.lead : /not the lead/i.test(o.text) ? -1 : 0; }
       else o.fingers = clamp(Math.round(Number(d.fingers) || 5), 4, 8);
@@ -11296,7 +11229,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
       sword: ['Mafia Boss', 'The mafia boss came home for one reason: to protect oranges'], clock: ['Reborn Revenge', 'Reborn: this time I use oranges to humiliate my whole family'], hoe: ['Ranch Exile', 'Disowned and sent to a ranch in Wyotana, she got rich off oranges'], mop: ['Janitor Chairwoman', 'The janitor was the chairwoman of the oranges empire all along'],
       pill: ['Genius Surgeon', 'They fired the genius surgeon. His only prescription said oranges'], mask: ['The Stand-In', 'I was only ever a stand-in for oranges'], phone: ['Exposed Live', 'Live on stream, he exposed the fake oranges'], suitcase: ['He Regrets It', 'After she left, the CEO cried all night holding oranges'],
     };
-    const DEFECT_TEXT = { melt: 'face is melting', eyes: 'eyes looking two different ways', teeth: 'too many teeth', eye3: 'extra eye on the forehead', nomouth: 'no mouth', twin: 'one head, two faces', hairy: 'hair growing on the face', flat: 'features squeezed together' };
+    const DEFECT_TEXT = { melt: 'face is melting', eyes: 'eyes looking two different ways', teeth: 'too many teeth', eye3: 'extra eye on the forehead', nomouth: 'no mouth', twin: 'one head, two faces', hairy: 'hair growing on the face', flat: 'features squeezed together', glitch: 'face is melting' };   // 只是说法；画面一律是 glitch
     function handCards(fixed) {
       const out = [];
       for (let i = 0; i < 10; i++) { const f = fixed ? fixed[i % fixed.length] : 4 + Math.floor(Math.random() * 5); out.push({ kind: 'hand', fingers: f, rar: f === 5 ? 'SSR' : (f === 4 || f === 6) ? pickOf(['SR', 'R']) : pickOf(['R', 'N', 'N']), text: f === 5 ? 'Five fingers! Usable!' : f + ' fingers, ' + pickOf(FLAWS) }); }
@@ -11306,7 +11239,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
       return icons.slice(0, 10).map(function (ic, i) { const s = 1 + (i * 7 + ic.length) % 3; const stale = i % 4 === 3; return { kind: 'plot', icon: ic, title: PLOTS[ic][0], sub: PLOTS[ic][1], s: s, stale: stale, rar: stale ? 'N' : s === 3 ? 'SSR' : s === 2 ? pickOf(['SR', 'R']) : 'N', text: stale ? 'Same as last two eps' : ['Niche', 'Classic', 'Peak trash'][s - 1] }; });
     }
     function faceCards(defs) {
-      return defs.slice(0, 10).map(function (df, i) { const fc = 'ABCDE'[i % 5], lead = fc === 'B' ? 1 : -1; return { kind: 'face', face: fc, defect: df, dt: df ? DEFECT_TEXT[df] : '', lead: lead, rar: !df && lead > 0 ? 'SSR' : !df ? 'SR' : lead > 0 ? 'R' : 'N', text: (df ? DEFECT_TEXT[df] : 'normal face') + (lead < 0 ? ', not the lead' : '') }; });
+      return defs.slice(0, 10).map(function (df, i) { const dtx = df ? DEFECT_TEXT[df] || DEFECT_TEXT.glitch : ''; df = df ? 'glitch' : null; const fc = 'ABCDE'[i % 5], lead = fc === 'B' ? 1 : -1; return { kind: 'face', face: fc, defect: df, dt: dtx, lead: lead, rar: !df ? 'SSR' : 'N', text: (df ? dtx : 'normal face') + (lead < 0 ? ', not the lead' : '') }; });
     }
     const shuffled = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t; } return b; };
     // 调试：卡图。stats 看贴图有多少；fakeFaces 往 window.SLOP_FACE_IMG 里塞五张纯色加字的假图（没有真图时开发用）；
@@ -11613,7 +11546,8 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     BOT: (K.CM && K.CM.bot) || ['Great content! Keep it up 👏'], AI: ((K.CM && K.CM.ai) || ['AI. next']).filter(x => x !== 'AI;DR'),
     NAMES: K.NAMES || ['momo'], EMOJIS: K.EMOJIS || ['🍊'], TYPO: K.TYPO || [], PATCHES: K.PATCHES || ['{They} got work done'], SLAM: K.SLAM || ['Another one'],
     HAND: ['grew a third hand', 'nails growing on the palm', 'fingers tied in a knot', 'wrist twisted a full turn'],
-    FACE: [{ k: 'melt', t: 'face is melting' }, { k: 'eyes', t: 'eyes looking two different ways' }, { k: 'teeth', t: 'too many teeth' }, { k: 'eye3', t: 'grew a third eye' }, { k: 'nomouth', t: 'no mouth' }, { k: 'twin', t: 'one head, two faces' }, { k: 'hairy', t: 'hair growing on the face' }, { k: 'flat', t: 'features squeezed together' }],
+    // 人脸缺陷（2026-12-10 用户定）：画面只有一种（k 都是 glitch，谁的脸都是同一种去特征故障），说法各不相同
+    FACE: [{ k: 'glitch', t: 'face is melting' }, { k: 'glitch', t: 'eyes looking two different ways' }, { k: 'glitch', t: 'too many teeth' }, { k: 'glitch', t: 'extra eye on the forehead' }, { k: 'glitch', t: 'no mouth' }, { k: 'glitch', t: 'one head, two faces' }, { k: 'glitch', t: 'hair growing on the face' }, { k: 'glitch', t: 'features squeezed together' }],
     TROPES: [{ t: 'Reborn Revenge', tpl: 'Reborn: this time I use {item} to humiliate my whole family', s: 3, icon: 'clock' }, { t: 'Alpha King Returns', tpl: 'Three years are up. The Alpha King of {item} returns', s: 3, icon: 'phone' }, { t: 'Flash Marriage', tpl: 'I flash-married a stranger. He is the billionaire behind {item}', s: 2, icon: 'ring' },
       { t: 'Switched at Birth', tpl: 'The fake heiress stole my life and {item}', s: 2, icon: 'mask' }, { t: 'Contract Bride', tpl: 'Woman, you now have the full attention of {item}', s: 3, icon: 'crown' }, { t: 'Ex-Husband Begs', tpl: 'On divorce day, the only thing he took was {item}', s: 2, icon: 'paper' },
       { t: 'Secret Baby', tpl: 'Five years later, his genius secret baby came back with {item}', s: 1, icon: 'bottle' }, { t: 'Janitor Chairwoman', tpl: 'The janitor was the chairwoman of the {item} empire all along', s: 2, icon: 'mop' }, { t: 'Genius Surgeon', tpl: 'They fired the genius surgeon. His only prescription said {item}', s: 1, icon: 'pill' },
@@ -11635,8 +11569,8 @@ body.lite.land .ctl .tw-tip{font-size:12px}
   /* 调难度用的数值都在这里（tools/bot.js 的自动玩家就是拿它们调出来的）。各单的差别还是在任务包的 mods 里。 */
   const BAL = {
     // 抽卡 Plan（升级项 pool 的等级 0–3）：档位名；每张手牌是五指的机会；每张脸是正常脸的机会；抽情节时每张牌换成沙雕梗牌的机会。要调 SSR 和梗牌的比例就改这四行
-    plan: { name: ['Free', 'Plus', 'Pro', 'Max'], hand: [0.06, 0.11, 0.17, 0.25], face: [0.05, 0.10, 0.16, 0.25], meme: [0.01, 0.04, 0.10, 0.20] },   // 每一档里，一张牌是 SSR 的机会：hand 五指且没毛病 / face 五官正常且是女主那张脸 / meme 情节那一格出梗牌。2026-12-04 用户要求爆率再降（原来 0.09/0.15/0.22/0.32、0.07/0.13/0.21/0.32、0.02/0.06/0.15/0.30，最高档不低于 30% 那条作废）
-    srHand: 0.04, srFace: 0.07,           // SR 的机会：手是五指但带毛病（原 0.06）；脸是五官正常但不是女主（原 0.1）
+    plan: { name: ['Free', 'Plus', 'Pro', 'Max'], hand: [0.06, 0.11, 0.17, 0.25], face: [0.12, 0.17, 0.23, 0.32], meme: [0.01, 0.04, 0.10, 0.20] },   // 每一档里，一张牌是 SSR 的机会：hand 五指且没毛病 / face 五官正常（2026-12-10 起和是谁、是不是主角无关；数值是原来的 SSR 加上原来的 srFace 0.07，正常脸总体还是那么多） / meme 情节那一格出梗牌。2026-12-04 用户要求爆率再降（原来 0.09/0.15/0.22/0.32、0.07/0.13/0.21/0.32、0.02/0.06/0.15/0.30，最高档不低于 30% 那条作废）
+    srHand: 0.04, srFace: 0,           // SR 的机会：手是五指但带毛病（原 0.06）。脸没有 SR 了（2026-12-10）：正常脸都是 SSR，故障脸都是 N，见 plan.face
     // 图文买量：给手上这条标题多买一颗星要多少 Token（第 1、2、3、4 颗）；一颗星折合多少标题分
     buyStar: [3, 5, 8, 12], buyStarScore: 2,
     decayTau: 600,            // 热度衰减的时间常数（秒）。越大掉得越慢
@@ -12097,17 +12031,19 @@ body.lite.land .ctl .tw-tip{font-size:12px}
       if (guarantee && !cards.some(c => c.fingers === 5 && !c.extra)) { const k = Math.floor(Math.random() * 10); cards[k].fingers = 5; cards[k].extra = null; }
       for (const c of cards) { c.rar = c.fingers === 5 && !c.extra ? 'SSR' : c.fingers === 5 ? 'SR' : c.fingers === 6 ? 'R' : 'N'; c.text = (c.fingers === 5 ? '5 fingers' : c.fingers + ' fingers') + (c.extra ? ', ' + c.extra : ''); }
     } else if (STEPS[step] === 'face') {
-      // SSR（五官正常且是主角那张脸）的机会就是 Plan 写的那个数；定了主角以后另有 BAL.srFace 是五官正常但不是主角（SR）。
-      // 选角范围把主角排除在外的时候（主角是别的族裔），这一手里没有主角那张
-      const lead = S.leadFace && faceInPref(S.leadFace) ? S.leadFace : null;
-      for (let i = 0; i < 10; i++) { const ssr = Math.random() < planOdds().face, ok = ssr || (!!S.leadFace && Math.random() < BAL.srFace);
-        const face = lead ? (ssr ? lead : ok ? rndFace(lead) : Math.random() < 0.3 ? lead : rndFace(lead)) : rndFace(S.leadFace);
-        const d = ok ? null : pick(SH.FACE); cards.push({ kind: 'face', face, defect: d ? d.k : null, dt: d ? d.t : '' }); }
+      // 2026-12-10 用户发现“只有白人的脸等级更高、更完整”：原来主角那张脸拿 SSR 和正常脸的机会都比别人高，主角恰好是白人时看上去就像偏向白人。
+      // 现在：这张脸正不正常、什么等级，只看这张牌自己掷的那一下（Plan 写的那个数），和是谁、是不是主角都无关。
+      // 主角只是在牌里出现得多一些（三成，方便接戏），牌上另写“不是主角”；等级不再因为是主角而升
+      // 还没有主角的那一手（这一单第一次抽角色）是选角：十张全是完整人脸，界面上弹窗说明（ui.js 的 castTip）
+      const lead = S.leadFace && faceInPref(S.leadFace) ? S.leadFace : null, pN = planOdds().face, casting = !S.leadFace;
+      for (let i = 0; i < 10; i++) { const face = lead && Math.random() < 0.3 ? lead : rndFace(lead), d = casting || Math.random() < pN ? null : pick(SH.FACE);
+        cards.push({ kind: 'face', face, defect: d ? d.k : null, dt: d ? d.t : '' }); }
       // 沙雕梗牌的角色（非人类）：每张牌有 BAL.plan.meme[档位] 的机会换成一个梗牌角色（原来是在情节那一格混进来的）。抽到它，情节那一格就只有它自己的那几套
       { const memes = SH.MEMES || [], rate = planOdds().meme; if (memes.length && rate > 0) for (let i = 0; i < 10; i++) if (cards[i].face !== lead && Math.random() < rate) cards[i].face = '@' + pick(memes).t; }
-      if (guarantee && !cards.some(c => !c.defect && (!lead || c.face === lead))) { const k = Math.floor(Math.random() * 10); cards[k].defect = null; cards[k].dt = ''; if (lead) cards[k].face = lead; }
+      if (guarantee && !cards.some(c => !c.defect)) { const k = Math.floor(Math.random() * 10); cards[k].defect = null; cards[k].dt = ''; }   // 保底：一张正常脸，是谁不变
       for (const c of cards) { const same = !S.leadFace || c.face === S.leadFace, ci = CAST.info(c.face); c.nh = !!(ci && ci.nh); c.name = CAST.label(c.face);
-        c.rar = !c.defect && same ? 'SSR' : !c.defect ? 'SR' : same ? 'R' : 'N'; c.text = (c.defect ? c.dt : 'normal face') + (S.leadFace && !same ? ', not the lead' : ''); }
+        c.rar = c.defect ? 'N' : 'SSR';   // 等级只看渲染质量（正常 / 故障），不看是谁
+        c.text = (c.defect ? c.dt : 'normal face') + (S.leadFace && !same ? ', not the lead' : ''); }
     } else {
       const fc = S.D.picks[1], face = fc ? fc.face : '', ci = CAST.info(face);
       if (ci && ci.nh) {   // 非人类角色：十张都是它那张梗牌，一套标题一张，轮着来
@@ -12708,13 +12644,13 @@ body.lite.land .ctl .tw-tip{font-size:12px}
   // 上一单带到下一单的东西：产线（实习生、Skill、工作流、RSI 的版本）、所有升级的等级、解锁的机器、养号经验、已经造成的污染。Token 不带（甲方不同，账不同）。
   function carry() {
     const lines = {}; for (const k of LINES) { const L = S.lines[k]; lines[k] = { tier: L.tier, staff: L.staff.map(x => ({ name: x.name, made: x.made, quirk: x.quirk, q: x.q })), skill: L.skill, off: L.off, madeAll: L.madeAll, data: L.data }; }
-    return { platOf: Object.assign({}, S.platOf), joined: PLAT_IDS.filter(id => S.acct[id].joined), up: Object.assign({}, S.up), lines, rsi: Object.assign({}, S.rsi), alumni: S.alumni.slice(), nManAll: S.nManAll, wageAll: S.wageAll, un: { blog: S.un.blog, drama: S.un.drama }, rateCap: S.rateCap, exp: S.exp, pollution: S.pollution, studio: S.studio, demoPaid: S.demoPaid ? 1 : 0, iou: S.iou ? 2 : 0, doneT: doneList(), handledAll: (S.handledAll || 0) + S.handled, spentAll: (S.spentAll || 0) + S.spent };
+    return { platOf: Object.assign({}, S.platOf), joined: PLAT_IDS.filter(id => S.acct[id].joined), up: Object.assign({}, S.up), lines, rsi: Object.assign({}, S.rsi), alumni: S.alumni.slice(), nManAll: S.nManAll, wageAll: S.wageAll, un: { blog: S.un.blog, drama: S.un.drama }, rateCap: S.rateCap, exp: S.exp, pollution: S.pollution, studio: S.studio, demoPaid: S.demoPaid ? 1 : 0, castTip: S.castTip ? 1 : 0, iou: S.iou ? 2 : 0, doneT: doneList(), handledAll: (S.handledAll || 0) + S.handled, spentAll: (S.spentAll || 0) + S.spent };
   }
   function newGame(idx, c) {
     idx = clamp(idx || 0, 0, TASKS.length - 1); T = TASKS[idx]; M = Object.assign({}, MOD0, T.mods || {});
     S = newState(); S.taskIdx = idx; paused = true; S.fresh = !c;
     if (c) S.doneT = Array.isArray(c.doneT) ? c.doneT.filter(id => TASKS.some(t => t.id === id)) : TASKS.slice(0, idx).map(t => t.id);   // 旧 carry 没有这一项：那时只能按顺序打，前面的都交付过
-    if (c) { const cu = c.un || {}; S.up = Object.assign({}, c.up); S.un.blog = !!cu.blog; S.un.drama = !!cu.drama; S.rateCap = c.rateCap || 480; S.exp = c.exp || 0; S.pollution = c.pollution || 0; S.studio = c.studio || ''; S.demoPaid = c.demoPaid ? 1 : 0; S.iou = c.iou ? 2 : 0; S.handledAll = c.handledAll || 0; S.spentAll = c.spentAll || 0;
+    if (c) { const cu = c.un || {}; S.up = Object.assign({}, c.up); S.un.blog = !!cu.blog; S.un.drama = !!cu.drama; S.rateCap = c.rateCap || 480; S.exp = c.exp || 0; S.pollution = c.pollution || 0; S.studio = c.studio || ''; S.demoPaid = c.demoPaid ? 1 : 0; S.castTip = c.castTip ? 1 : 0; S.iou = c.iou ? 2 : 0; S.handledAll = c.handledAll || 0; S.spentAll = c.spentAll || 0;
       for (const id of c.joined || []) if (S.acct[id]) S.acct[id].joined = true; for (const k of LINES) { const id = c.platOf && c.platOf[k]; if (PLATS[id] && PLATS[id].line === k && S.acct[id].joined) S.platOf[k] = id; }
       S.nManAll = c.nManAll || 0; S.wageAll = c.wageAll || 0; S.alumni = (c.alumni || []).slice(); if (c.rsi) Object.assign(S.rsi, c.rsi);
       for (const k of LINES) { const L = S.lines[k], o = c.lines && c.lines[k];
@@ -12755,6 +12691,8 @@ body.lite.land .ctl .tw-tip{font-size:12px}
       }
       for (const k of ['posts', 'active', 'news', 'cms', 'hist', 'marks', 'log', 'rateLog', 'newsQ', 'recentMan', 'recentCm', 'alumni', 'lastTropes']) if (!Array.isArray(s[k])) s[k] = [];
       if (!Array.isArray(s.D.cards)) s.D.cards = []; if (!Array.isArray(s.D.picks) || s.D.picks.length !== 3) s.D.picks = [null, null, null];
+      // 人脸缺陷的画法只剩一种（2026-12-10）：老存档桌上、已选的脸牌，代号换成 glitch，说法保留原样
+      for (const c of s.D.cards.concat(s.D.picks)) if (c && c.kind === 'face' && c.defect) c.defect = 'glitch';
       // 抽卡改成先角色后情节（2026-12-10）：老存档里抽到一半的那一集作废重抽；主角是老的 A–E 那几张脸的，下一集重新定
       { const D = s.D, pk = D.picks, okPick = (!pk[1] || pk[1].kind === 'face') && (!pk[2] || pk[2].kind === 'plot') && (!pk[1] || (CAST && CAST.info(pk[1].face))), okCards = !D.cards.length || D.cards[0].kind === STEPS[Math.min(D.step, 2)];
         if (!okPick || !okCards) s.D = { step: 0, pulls: 0, cards: [], picks: [null, null, null], wait: 0, approved: false, needPatch: false, reports: D.reports | 0 };
@@ -13397,7 +13335,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
   /* 抽卡按钮现在是什么状态。按钮、旁边的说明、空格键、桌上的大红按钮都看这一个结果。
      kind：patch 先圆脸 | halt 停工 | deal 发牌中 | wait 报备审批中 | report 次数用完要报备 | broke 没钱 | rate 限速 | go 能抽。
      again 为真表示桌上已经有这一格的牌，再抽就是“重新抽”。 */
-  const PITY = ['a clean five-finger hand', 'a normal face that matches', 'a fresh Peak trash plot'];
+  const PITY = ['a clean five-finger hand', 'a normal face', 'a fresh Peak trash plot'];
   // 每分钟限速还要等几秒才腾得出 n 个 Token；0 是现在就行
   function rateWait(n) { const s = S(), over = Core.rateUsed() + n - s.rateCap; if (over <= 0) return 0; let freed = 0; for (const r of s.rateLog) { freed += r[1]; if (freed >= over) return Math.max(1, Math.ceil(r[0] + 60 - s.t)); } return 60; }
   // 没有键盘的设备（手机、平板）上，按钮小字里不写“空格 / 回车”
@@ -13445,6 +13383,16 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     return null;   // 情节那一步的筛选（Any / LGBTQ+）也取消了（2026-12-10）：抽卡全程没有筛选按钮，#btnPref 一直藏着
   }
   function closePref() { const ov = document.getElementById('prefOv'); if (ov) ov.hidden = true; }
+  /* 选角说明（2026-12-10 用户定）：这一单还没有主角时，抽角色那一手十张都是完整人脸。第一次遇到弹一次，说清楚这是在选主角、选了以后主角出现得更多。
+     看过就记在 S.castTip（跟着存档和下一单走），以后不再弹 */
+  function castTip() {
+    const s = S(); if (s.castTip) return; s.castTip = 1; let ov = document.getElementById('castOv');
+    if (!ov) { ov = el('div', 'pref-ov'); ov.id = 'castOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Pick your lead'); ov.setAttribute('data-xk-pass', ''); document.body.append(ov); }
+    ov.textContent = ''; const card = el('div', 'patch-card pref-card cast-card'), ok = el('button', 'big b-pub', 'Got it'); ok.type = 'button';
+    ok.addEventListener('click', () => { Au.sfx('click'); ov.hidden = true; }); ov.onclick = e => { if (e.target === ov) ov.hidden = true; };
+    card.append(el('h3', '', 'Pick your lead'), el('p', 'cast-tip', 'Every face in this pull renders clean. Whoever you pick becomes your lead and shows up more often in later pulls.'), ok);
+    ov.append(card); ov.hidden = false; setTimeout(() => { try { ok.focus({ preventScroll: true }); } catch (e) { /* 聚不了焦也不要紧 */ } }, 30);
+  }
   function drawPref() {
     const b = $('btnPref'); if (!b) return; const p = prefInfo(); b.hidden = !p; if (!p) { closePref(); return; }
     const o = p.opts.find(x => x[0] === p.cur) || p.opts[0]; b.firstElementChild.textContent = p.title; b.lastElementChild.textContent = o[1]; b.classList.toggle('on', !!p.cur); b.dataset.kind = p.kind;
@@ -14073,6 +14021,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
       dealing = true; cardsReady = false; drawDrama(); for (let i = 0; i < 10; i++) setTimeout(() => Au.sfx('flip'), 420 + i * 85);
       call('gacha', 'setStep', d.step); if (d.pity) call('gacha', 'showSeal', 'PITY');
       let fin = false; const ready = () => { if (fin) return; fin = true; dealing = false; cardsReady = S().D.cards.length > 0; drawDrama();
+        if (d.step === 1 && !S().leadFace) { castTip(); return; }   // 选角那一手：十张都是完整人脸，不喊 SSR，弹窗说明
         if (d.step !== 2 && d.cards.some(c => c.rar === 'SSR')) { J.slam(d.step === 0 ? 'SSR! Five fingers' : 'SSR! A normal face', { size: 'md', y: 13, color: 'var(--yellow)', stutter: true }); Au.sfx('ssr'); J.speed(700); Stage.punch(1); }
         else if (d.step === 0 && !d.cards.some(c => c.fingers === 5)) { J.slam('All 10 botched', { size: 'md', y: 13, color: 'var(--pink)', sub: 'Still postable. Moves the index less' }); Au.sfx('fail'); }
         else if (d.step === 1 && !d.cards.some(c => !c.defect)) { J.slam('Not one usable face', { size: 'md', y: 13, color: 'var(--pink)', sub: 'Still postable. Moves the index less' }); Au.sfx('fail'); }
@@ -18200,19 +18149,10 @@ body.lite.land .ctl .tw-tip{font-size:12px}
   }
   // 脸牌的后果：贴在主演脸上（真图和兜底图都用同一套坐标）
   function faceFx(ep, f) {
-    const k = ep.face.k, cx = f[0], cy = f[1], r = f[2], h = r * 0.5625; let s = '';
+    const k = ep.face.k, cx = f[0], cy = f[1], r = f[2], h = r * 0.5625;
     if (!k) return '';
-    if (k === 'melt') s += crop(cx, cy, r, 'rl-melt', box(cx, cy, r) + ';height:' + n2(3.4 * h) + '%') + '<i class="rl-drip" style="left:' + n2(cx - r * 0.5) + '%;top:' + n2(cy + h * 1.4) + '%;width:' + n2(r * 0.3) + '%;height:' + n2(h * 1.6) + '%"></i><i class="rl-drip" style="left:' + n2(cx + r * 0.25) + '%;top:' + n2(cy + h * 1.2) + '%;width:' + n2(r * 0.24) + '%;height:' + n2(h * 2.3) + '%"></i>';
-    if (k === 'twin') { const dx = cx > 55 ? -1.55 * r : 1.55 * r; s += crop(cx, cy, r, 'rl-twin', box(cx + dx, cy + h * 0.15, r)); }
-    if (k === 'flat') s += '<i class="rl-fx rl-blur" style="' + box(cx, cy, r * 0.92) + '"></i>' + crop(cx, cy + h * 0.1, r * 0.8, 'rl-squish', box(cx, cy + h * 0.1, r * 0.4));
-    if (k === 'eyes' || k === 'eye3' || k === 'teeth' || k === 'nomouth' || k === 'hairy') {
-      s += '<i class="rl-fx" style="' + box(cx, cy, r) + '">' + (k === 'eyes' ? '<u class="rl-goo" style="left:8%;top:22%"><u style="left:4%;top:8%"></u></u><u class="rl-goo" style="left:54%;top:26%"><u style="left:52%;top:50%"></u></u>'
-        : k === 'eye3' ? '<u class="rl-goo rl-e3" style="left:33%;top:-6%"><u style="left:30%;top:30%"></u></u>'
-        : k === 'teeth' ? '<u class="rl-teeth"></u>'
-        : k === 'nomouth' ? '<u class="rl-nom"></u>'
-        : '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M8,0Q30,50 14,100M24,0Q14,44 30,96M40,0Q52,40 42,100M56,0Q46,50 60,98M72,0Q84,46 70,100M88,0Q78,40 92,96M0,30Q50,44 100,26M0,62Q50,50 100,66" fill="none" stroke="#2a1a12" stroke-width="3.2" stroke-linecap="round"/></svg>') + '</i>';
-    }
-    return s;   // 这里只画“后果”本身；圈出来、写说明的事交给下面的小编号和信息栏里的清单
+    // 人脸缺陷的画法只有一种（2026-12-10）：不管说法是哪句、存档里记的是哪个旧代号，都画同一块去特征故障（糊掉五官 + 固定的色带和扫描线）
+    return '<i class="rl-fx rl-glitch" style="' + box(cx, cy + h * 0.05, r * 0.9) + '"><u></u><u></u><u></u></i>';
   }
   // 主演的脸：有 SlopFaceArt 就用它加工好的那张（和抽卡台的牌是同一张），没有就用原图加自己的贴纸
   const faceCache = {}, faceWait = {};
@@ -18223,7 +18163,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     try { const c = A && A.get(id, k || null); if (c && c.toDataURL) u = c.toDataURL('image/jpeg', 0.82); else if (A && A.load && raw && !faceWait[id]) { faceWait[id] = 1; A.load(id, ok => { if (ok && V.player) V.player.refresh(); }); } } catch (e) { u = ''; }
     return u ? (faceCache[key] = { u, art: true }) : { u: raw, art: false };
   }
-  function head(id, k, cls, alt) { const f = faceSrc(id, k, alt); return '<span class="rl-hd ' + (cls || '') + (k && !f.art ? ' rl-hf rl-hf-' + k : '') + '">' + (f.u ? '<img alt="" src="' + f.u + '">' : '<u>' + esc(id) + '</u>') + '</span>'; }
+  function head(id, k, cls, alt) { k = k ? 'glitch' : null; const f = faceSrc(id, k, alt); return '<span class="rl-hd ' + (cls || '') + (k && !f.art ? ' rl-hf rl-hf-' + k : '') + '">' + (f.u ? '<img alt="" src="' + f.u + '">' : '<u>' + esc(id) + '</u>') + '</span>'; }
   // 脸对不上女主：上一集的脸和这一集的脸并排，中间是那句说法
   // 女主换了张脸（抽卡时选的圆法）：不再在片头打提示卡，台词最前面加一句旁白，把这个理由当成剧情讲出来
   const PATCH_VO = {
@@ -18249,7 +18189,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
   // 这一集挑得出来的毛病：脸 → 手 → 补丁
   function defects(ep) {
     const out = [], h = ep.hand;
-    if (ep.face.k) out.push({ k: 'face', lab: 'Face', txt: ep.face.t });
+    if (ep.face.k) out.push({ k: 'face', lab: 'Face', txt: ep.face.t || SH.FACE[0].t });   // 说法各不相同，画面都是同一种去特征故障
     if (h.n !== 5 || h.x) out.push({ k: 'hand', lab: 'Hand', txt: h.n !== 5 ? (CNUM[h.n] || h.n) + ' fingers' + (h.x ? ', ' + h.x : '') : h.x });
     if (ep.patch) out.push({ k: 'patch', lab: 'Patch', txt: 'Cover story: “' + ep.patch + '”' });
     out.forEach((d, i) => { d.n = i + 1; }); return out;
@@ -18686,25 +18626,19 @@ body.lite.land .ctl .tw-tip{font-size:12px}
 .rl-fx{position:absolute;aspect-ratio:1}
 .rl-fx u{position:absolute;text-decoration:none;display:block}
 .rl-fx svg{position:absolute;inset:0;width:100%;height:100%}
-.rl-goo{width:38%;aspect-ratio:1;border-radius:50%;background:#fff;border:.16em solid #111;box-shadow:.1em .15em .2em rgba(0,0,0,.5)}
-.rl-goo u{width:46%;aspect-ratio:1;border-radius:50%;background:#111}
-.rl-e3{width:34%;border-radius:50% 50% 50% 50%/70% 70% 40% 40%}
-.rl-teeth{left:14%;top:60%;width:72%;height:32%;border:.2em solid #b80012;border-radius:.3em .3em 45% 45%;background:linear-gradient(#0000 31%,#2a0a0a 31% 36%,#0000 36% 64%,#2a0a0a 64% 69%,#0000 69%),repeating-linear-gradient(90deg,#fff 0 11%,#bbb 11% 13%);box-shadow:0 .1em .2em rgba(0,0,0,.5)}
-.rl-nom{left:18%;top:58%;width:64%;height:34%;border-radius:50%;background:rgba(240,196,170,.5);-webkit-backdrop-filter:blur(.55em);backdrop-filter:blur(.55em)}
-.rl-blur{border-radius:50%;background:rgba(240,196,170,.35);-webkit-backdrop-filter:blur(.7em);backdrop-filter:blur(.7em)}
-.rl-squish{box-shadow:0 0 .3em rgba(0,0,0,.4)}
-.rl-twin{-webkit-mask-image:radial-gradient(#000 52%,#0000 72%);mask-image:radial-gradient(#000 52%,#0000 72%);transform:rotate(7deg)}
-.rl-melt{border-radius:50% 50% 46% 46%/30% 30% 60% 60%;-webkit-mask-image:linear-gradient(#000 40%,#0000 97%);mask-image:linear-gradient(#000 40%,#0000 97%);filter:url(#rl-wob)}
-.rl-melt img{transform:scaleY(1.9);transform-origin:50% 0}
-.rl-drip{position:absolute;border-radius:0 0 50% 50%/0 0 30% 30%;background:linear-gradient(rgba(246,201,168,.2),rgba(246,201,168,.95));box-shadow:0 .1em .15em rgba(0,0,0,.35)}
 /* the lead’s face (384×512 headshot, cropped to a circle) */
 .rl-hd{display:block;position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#3a2a33}
 .rl-hd img{position:absolute;left:-6%;top:-6%;width:112%;height:auto;max-width:none}
 .rl-hd u{position:absolute;inset:0;display:grid;place-items:center;font:900 2em/1 var(--f-b);text-decoration:none;color:#fff}
 .rl-hf::after{content:"";position:absolute;inset:0;border-radius:50%;mix-blend-mode:hard-light;background:repeating-linear-gradient(0deg,rgba(255,0,212,.4) 0 6%,rgba(0,255,240,.35) 6% 9%,transparent 9% 22%)}
 .rl-hf img{filter:saturate(1.8) contrast(1.2)}
-.rl-hf-melt img{transform:scaleY(1.3) skewX(-7deg);filter:url(#rl-wob)} .rl-hf-flat img{transform:scaleY(.55);transform-origin:50% 45%} .rl-hf-twin img{transform:scaleX(.5);transform-origin:0 0;-webkit-box-reflect:right}
-.rl-hf-nomouth img,.rl-hf-eyes img{filter:blur(.12em) saturate(1.6)} .rl-hf-hairy::after{background:repeating-linear-gradient(95deg,rgba(40,24,16,.75) 0 2%,transparent 2% 7%)}
+/* the one face defect: same de-featured glitch for every face */
+.rl-hf-glitch img{filter:blur(.32em) saturate(1.2) contrast(1.1)}
+.rl-glitch{border-radius:12%;overflow:hidden;-webkit-backdrop-filter:blur(.8em) saturate(1.3);backdrop-filter:blur(.8em) saturate(1.3);background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1.5px,transparent 1.5px 4px);box-shadow:-.12em 0 0 rgba(255,0,212,.55),.12em 0 0 rgba(0,240,255,.55)}
+.rl-glitch u{position:absolute;display:block;text-decoration:none}
+.rl-glitch u:nth-child(1){left:8%;top:22%;width:34%;height:8%;background:rgba(255,0,220,.5)}
+.rl-glitch u:nth-child(2){left:55%;top:52%;width:40%;height:7%;background:rgba(0,220,255,.5)}
+.rl-glitch u:nth-child(3){left:20%;top:80%;width:28%;height:6%;background:rgba(0,255,140,.45)}
 .rl-cast{position:absolute;left:3%;top:2.5%;width:13.5%;z-index:2}
 .rl-cast .rl-hd{border:.2em solid #ffe94d;box-shadow:.14em .14em 0 #000}
 .rl-cast em{display:block;position:relative;width:max-content;margin:-.75em auto 0;font:900 .95em/1.4 var(--f-b);font-style:normal;background:#ffe94d;color:#1a1420;border-radius:.7em;padding:0 .55em;box-shadow:.08em .08em 0 #000}
@@ -18972,7 +18906,7 @@ body.lite.land .ctl .tw-tip{font-size:12px}
     o = o || {}; const SH = Core.shared, T = Core.tasks[o.task != null ? o.task : Core.S.taskIdx] || Core.task, TR = SH.TROPES.concat(SH.MEMES || []);
     const tr = typeof o.trope === 'number' ? TR[o.trope % TR.length] : TR.find(x => x.t === o.trope) || TR[0], plat = Core.PLATS[o.plat] && Core.PLATS[o.plat].line === 'drama' ? o.plat : Core.S.platOf.drama;
     const hand = { n: o.fingers || 5, x: o.extra === true ? SH.HAND[0] : typeof o.extra === 'number' ? SH.HAND[o.extra % SH.HAND.length] : o.extra || '' };
-    const fd = o.defect ? SH.FACE.find(f => f.k === o.defect) || SH.FACE.find(f => f.t === o.defect) : null, face = { id: o.face || anyCast(tr, o.set, hash(tr.t)), k: fd ? fd.k : null, t: fd ? (o.defect === fd.t ? fd.t : fd.t) : '' };
+    const fd = o.defect ? SH.FACE.find(f => f.t === o.defect) || SH.FACE[0] : null,   /* 画法只有 glitch 一种；给的是一句说法就用那句 */ face = { id: o.face || anyCast(tr, o.set, hash(tr.t)), k: fd ? fd.k : null, t: fd ? (o.defect === fd.t ? fd.t : fd.t) : '' };
     const patch = (x => (x ? pfill(x, o.lead || face.id) : null))(o.patch === true || o.patch === 1 ? SH.PATCHES[0] : typeof o.patch === 'number' ? SH.PATCHES[o.patch % SH.PATCHES.length] : o.patch || null);
     const q = o.q != null ? +o.q : (hand.n === 5 ? 1 : 0) + (hand.n === 5 && !hand.x ? 0.3 : 0) + [0, 0.3, 0.8, 1.3][tr.s] + (face.k ? 0 : 1) + (patch ? 0 : 0.5);
     const bad = q < 1.5, v = o.views != null ? +o.views : Math.round(60000 * (0.7 + 0.15 * q) * (bad && plat === 'douni' ? 0.5 : 1) * (0.8 + (hash(tr.t) % 70) / 100));
